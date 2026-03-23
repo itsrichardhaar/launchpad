@@ -1,7 +1,7 @@
 import { apiGet, apiPost, apiPatch, apiDelete } from './client'
 import type { AccountSlot } from '@/types/auth'
 import type { Task, TaskList, NewTask } from '@/types/tasks'
-import { TASKS_API_BASE } from '@/config/google'
+import { TASKS_API_BASE, DATA_START_DATE } from '@/config/google'
 
 interface RawTaskList {
   id: string
@@ -33,7 +33,7 @@ export async function listTasks(slot: AccountSlot, taskListId: string, taskListT
   const res = await apiGet<{ items?: RawTask[] }>(
     slot,
     `${TASKS_API_BASE}/lists/${encodeURIComponent(taskListId)}/tasks`,
-    { showCompleted: 'false', maxResults: '100' },
+    { showCompleted: 'false', maxResults: '100', dueMin: DATA_START_DATE.toISOString() },
   )
   return (res.items ?? []).map((t) => toUnifiedTask(t, slot, taskListId, taskListTitle))
 }

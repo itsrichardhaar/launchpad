@@ -1,4 +1,6 @@
 export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string
+
+export const DATA_START_DATE = new Date('2026-01-01T00:00:00.000Z')
 export const GOOGLE_REDIRECT_URI = import.meta.env.VITE_GOOGLE_REDIRECT_URI ?? 'http://localhost:5173/auth/callback'
 
 export const GOOGLE_SCOPES = [

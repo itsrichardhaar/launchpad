@@ -5,18 +5,14 @@ import { useAuthStore } from '@/store/authStore'
 import type { UnifiedEvent } from '@/types/calendar'
 import type { AccountSlot } from '@/types/auth'
 
-async function fetchEventsForSlot(slot: AccountSlot, from: Date, to: Date): Promise<UnifiedEvent[]> {
-  const calendars = await listCalendars(slot)
-  const selectedCalendars = calendars.filter((c) => c.selected !== false)
-
-  const allEvents = await Promise.all(
-    selectedCalendars.map(async (cal) => {
-      const raw = await listEvents(slot, cal.id, from, to)
-      return raw.map((e) => toUnifiedEvent(e, slot, cal.id, cal.summary, cal.backgroundColor))
-    }),
-  )
-
-  return allEvents.flat().filter((e) => e.status !== 'cancelled')
+function useCalendarList(slot: AccountSlot, enabled: boolean) {
+  return useQuery({
+    queryKey: ['calendarList', slot],
+    queryFn: () => listCalendars(slot),
+    enabled,
+    staleTime: 30 * 60 * 1000,
+    gcTime: 60 * 60 * 1000,
+  })
 }
 
 export function useCalendarEvents(daysAhead = 7) {
@@ -24,18 +20,39 @@ export function useCalendarEvents(daysAhead = 7) {
   const from = startOfDay(new Date())
   const to = endOfDay(addDays(from, daysAhead))
 
+  const workCalendars = useCalendarList('work', Boolean(accounts.work))
+  const personalCalendars = useCalendarList('personal', Boolean(accounts.personal))
+
   const workQuery = useQuery({
     queryKey: ['calendar', 'work', from.toDateString(), daysAhead],
-    queryFn: () => fetchEventsForSlot('work', from, to),
-    enabled: Boolean(accounts.work),
+    queryFn: async () => {
+      const selected = (workCalendars.data ?? []).filter((c) => c.selected !== false)
+      const allEvents = await Promise.all(
+        selected.map(async (cal) => {
+          const raw = await listEvents('work', cal.id, from, to)
+          return raw.map((e) => toUnifiedEvent(e, 'work', cal.id, cal.summary, cal.backgroundColor))
+        }),
+      )
+      return allEvents.flat().filter((e) => e.status !== 'cancelled')
+    },
+    enabled: Boolean(accounts.work) && Boolean(workCalendars.data),
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
   })
 
   const personalQuery = useQuery({
     queryKey: ['calendar', 'personal', from.toDateString(), daysAhead],
-    queryFn: () => fetchEventsForSlot('personal', from, to),
-    enabled: Boolean(accounts.personal),
+    queryFn: async () => {
+      const selected = (personalCalendars.data ?? []).filter((c) => c.selected !== false)
+      const allEvents = await Promise.all(
+        selected.map(async (cal) => {
+          const raw = await listEvents('personal', cal.id, from, to)
+          return raw.map((e) => toUnifiedEvent(e, 'personal', cal.id, cal.summary, cal.backgroundColor))
+        }),
+      )
+      return allEvents.flat().filter((e) => e.status !== 'cancelled')
+    },
+    enabled: Boolean(accounts.personal) && Boolean(personalCalendars.data),
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
   })

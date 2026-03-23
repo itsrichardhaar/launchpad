@@ -1,7 +1,9 @@
 import { apiGet } from './client'
 import type { AccountSlot } from '@/types/auth'
 import type { UnifiedThread, MessagePayload } from '@/types/gmail'
-import { GMAIL_API_BASE } from '@/config/google'
+import { GMAIL_API_BASE, DATA_START_DATE } from '@/config/google'
+
+const GMAIL_AFTER_FILTER = `after:${DATA_START_DATE.getFullYear()}/${String(DATA_START_DATE.getMonth() + 1).padStart(2, '0')}/${String(DATA_START_DATE.getDate()).padStart(2, '0')}`
 
 interface ThreadListResponse {
   threads?: Array<{ id: string; snippet: string }>
@@ -32,7 +34,7 @@ export async function listThreads(
   maxResults = 30,
 ): Promise<UnifiedThread[]> {
   const res = await apiGet<ThreadListResponse>(slot, `${GMAIL_API_BASE}/users/me/threads`, {
-    q: query,
+    q: `${query} ${GMAIL_AFTER_FILTER}`,
     maxResults: String(maxResults),
   })
 

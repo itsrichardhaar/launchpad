@@ -15,7 +15,7 @@ export function Setup() {
     <div className="min-h-screen bg-gradient-to-br from-neutral-900 to-neutral-800 flex items-center justify-center p-8">
       <div className="w-full max-w-lg">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-white">Launch Page</h1>
+          <h1 className="text-3xl font-bold text-white">Launchpad</h1>
           <p className="text-neutral-400 mt-2">Connect your accounts to get started</p>
         </div>
 
